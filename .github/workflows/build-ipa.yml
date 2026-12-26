@@ -1,0 +1,86 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode (iOS 27 SDK required)
+        run: |
+          echo "Available Xcode versions:"
+          ls -d /Applications/Xcode*.app || true
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selecting: $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          xcodebuild -version
+          echo "Installed SDKs:"
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild \
+            -project TikTokAdShadow.xcodeproj \
+            -scheme TikTokAdShadow \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find build/Build/Products -name 'TikTokAdShadow.app' -type d | head -n 1)
+          echo "App: $APP_PATH"
+          if [ -z "$APP_PATH" ]; then
+            echo "TikTokAdShadow.app not found"
+            find build -maxdepth 5 -type d | head -n 50
+            exit 1
+          fi
+          mkdir -p dist/Payload
+          cp -R "$APP_PATH" dist/Payload/
+          cd dist
+          zip -r TikTokAdShadow-unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTokAdShadow-unsigned-ipa
+          path: dist/TikTokAdShadow-unsigned.ipa
+
+      - name: Attach to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: 影モード版 build ${{ github.run_number }}
+          body: |
+            TikTok広告判定アプリ（影モード版）の署名なしIPAです。
+            SideStoreでインストールしてください（LocalDevVPNオン → My Apps → + → IPA選択）。
+            スワイプはしません。画面画像の保存・送信もありません。
+          files: dist/TikTokAdShadow-unsigned.ipa
+          fail_on_unmatched_files: true
