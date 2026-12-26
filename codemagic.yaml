@@ -1,0 +1,41 @@
+workflows:
+  unsigned-ipa:
+    name: Build unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: 27.2
+    scripts:
+      - name: Show Xcode and SDKs
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate project
+        script: |
+          xcodegen generate
+      - name: Build unsigned app
+        script: |
+          xcodebuild \
+            -project TikTokAdShadow.xcodeproj \
+            -scheme TikTokAdShadow \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package unsigned IPA
+        script: |
+          APP_PATH=$(find build/Build/Products -name "TikTokAdShadow.app" -type d | head -n 1)
+          echo "APP_PATH=$APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf Payload TikTokAdShadow-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r TikTokAdShadow-unsigned.ipa Payload
+          ls -lh TikTokAdShadow-unsigned.ipa
+    artifacts:
+      - TikTokAdShadow-unsigned.ipa
