@@ -88,8 +88,6 @@ final class CaptureEngine: NSObject, SCContentSharingPickerObserver, SCStreamDel
         let scale = UIScreen.main.scale
         config.width = max(2, Int(bounds.width * scale / 2))
         config.height = max(2, Int(bounds.height * scale / 2))
-        config.pixelFormat = kCVPixelFormatType_32BGRA
-        config.showsCursor = false
         // 注意: minimumFrameInterval / queueDepth はiOS 27 SDKで
         // 使えないという報告があるため設定しない。間引きは受信側で行う。
 
