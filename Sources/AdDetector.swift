@@ -106,9 +106,9 @@ enum AdDetector {
 
     private static func makeOCRRequest(roi: CGRect) -> VNRecognizeTextRequest {
         let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .fast
+        request.recognitionLevel = .accurate
         request.recognitionLanguages = ["ja-JP"]
-        request.usesLanguageCorrection = false
+        request.usesLanguageCorrection = true
         request.regionOfInterest = roi
         return request
     }

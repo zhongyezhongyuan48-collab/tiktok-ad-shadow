@@ -86,8 +86,8 @@ final class CaptureEngine: NSObject, SCContentSharingPickerObserver, SCStreamDel
         // 端末解像度の半分で十分（判定はROIの色とOCRのみ）
         let bounds = UIScreen.main.bounds
         let scale = UIScreen.main.scale
-        config.width = max(2, Int(bounds.width * scale / 2))
-        config.height = max(2, Int(bounds.height * scale / 2))
+        config.width = max(2, Int(bounds.width * scale))
+        config.height = max(2, Int(bounds.height * scale))
         // 注意: minimumFrameInterval / queueDepth はiOS 27 SDKで
         // 使えないという報告があるため設定しない。間引きは受信側で行う。
 
