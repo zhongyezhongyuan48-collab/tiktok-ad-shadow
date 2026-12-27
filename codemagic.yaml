@@ -36,6 +36,6 @@ workflows:
           mkdir Payload
           cp -R "$APP_PATH" Payload/
           zip -r TikTokAdShadow-unsigned.ipa Payload
-          ls -lh TikTokAdShadow-unsigned.ipa
+          zip TikTokAdShadow-unsigned.zip TikTokAdShadow-unsigned.ipa
     artifacts:
-      - TikTokAdShadow-unsigned.ipa
+      - TikTokAdShadow-unsigned.zip
