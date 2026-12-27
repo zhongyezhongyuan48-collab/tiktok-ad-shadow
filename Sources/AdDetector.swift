@@ -1,3 +1,4 @@
+import CoreImage
 import CoreVideo
 import Foundation
 import Vision
@@ -34,7 +35,32 @@ enum AdDetector {
         "インストール",
     ]
 
-    static func evaluate(pixelBuffer: CVPixelBuffer) -> DetectionResult {
+    private static let ciContext = CIContext(options: [.cacheIntermediates: false])
+
+    /// iOSのScreenCaptureKitはpixelFormat指定不可で、既定形式（YUV系）で届く。
+    /// OCRと金色判定の前提である32BGRAへ変換する。
+    private static func convertToBGRA(_ pixelBuffer: CVPixelBuffer) -> CVPixelBuffer? {
+        if CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_32BGRA {
+            return pixelBuffer
+        }
+        let width = CVPixelBufferGetWidth(pixelBuffer)
+        let height = CVPixelBufferGetHeight(pixelBuffer)
+        var output: CVPixelBuffer?
+        let attrs: [String: Any] = [
+            kCVPixelBufferIOSurfacePropertiesKey as String: [:],
+        ]
+        let status = CVPixelBufferCreate(
+            kCFAllocatorDefault, width, height,
+            kCVPixelFormatType_32BGRA, attrs as CFDictionary, &output
+        )
+        guard status == kCVReturnSuccess, let output else { return nil }
+        let image = CIImage(cvPixelBuffer: pixelBuffer)
+        ciContext.render(image, to: output)
+        return output
+    }
+
+    static func evaluate(pixelBuffer originalPixelBuffer: CVPixelBuffer) -> DetectionResult {
+        let pixelBuffer = convertToBGRA(originalPixelBuffer) ?? originalPixelBuffer
         // VisionのregionOfInterestは左下原点・正規化座標。
         // 設計メモの割合（上原点）から変換する。
         // 「広告」ラベル: 横0〜18% / 縦78〜86%（上原点）→ y = 1 - 0.86
